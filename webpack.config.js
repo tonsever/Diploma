@@ -1,68 +1,76 @@
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
-const MiniCssExtractPlugin = require("mini-css-extract-plugin");
-const WebpackMd5Hash = require('webpack-md5-hash');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
 const webpack = require('webpack');
-const OptimizeCssAssetsPlugin = require('optimize-css-assets-webpack-plugin');
+
 const isDev = process.env.NODE_ENV === 'development';
-
-
 
 module.exports = {
   entry: {
     index: './src/index.js',
     about: './src/about/index.js',
     dailychart: './src/analytics/index.js',
-},
+  },
   output: {
     path: path.resolve(__dirname, 'dist'),
-    filename: './js/[name].[chunkhash].js'
+    filename: 'js/[name].[contenthash].js',
+    clean: true,
   },
-
+  devServer: {
+    static: {
+      directory: path.resolve(__dirname, 'dist'),
+    },
+    open: true,
+    hot: true,
+  },
   module: {
     rules: [
       {
         test: /\.js$/,
         use: { loader: 'babel-loader' },
-        exclude: /node_modules/
+        exclude: /node_modules/,
       },
       {
         test: /\.css$/,
         use: [
-          isDev ? 'style-loader'
+          isDev
+            ? 'style-loader'
             : {
-              loader: MiniCssExtractPlugin.loader,
-              options: { publicPath: '../', },
-            },
+                loader: MiniCssExtractPlugin.loader,
+                options: { publicPath: '../' },
+              },
           {
             loader: 'css-loader',
             options: {
-              importLoaders: 2,
+              importLoaders: 1,
             },
           },
           'postcss-loader',
-        ]
-      },
-      {
-        test: /\.(eot|woff|woff2|ttf)$/,
-        use: 'file-loader?name=./fonts/[name].[ext]'
-      },
-      {
-        test: /\.(jpg|jpeg|png|svg|webp)$/,
-        use: [
-          'file-loader?name=./images/[name].[ext]',
-          {
-            loader: 'image-webpack-loader',
-            options: {
-              bypassOnDebug: true, 
-              disable: true, 
-            },
-          },
         ],
-      }
-    ]
+      },
+      {
+        test: /\.(eot|woff|woff2|ttf)$/i,
+        type: 'asset/resource',
+        generator: {
+          filename: 'fonts/[name][ext]',
+        },
+      },
+      {
+        test: /\.(jpg|jpeg|png|svg|webp|ico)$/i,
+        type: 'asset/resource',
+        generator: {
+          filename: 'images/[name][ext]',
+        },
+      },
+    ],
   },
-
+  optimization: {
+    minimizer: [
+      '...',
+      new CssMinimizerPlugin(),
+    ],
+  },
   plugins: [
     new HtmlWebpackPlugin({
       filename: 'index.html',
@@ -80,20 +88,10 @@ module.exports = {
       chunks: ['dailychart'],
     }),
     new MiniCssExtractPlugin({
-      filename: './css/[name].[contenthash].css'
+      filename: 'css/[name].[contenthash].css',
     }),
-    new OptimizeCssAssetsPlugin({
-      assetNameRegExp: /\.css$/g,
-      cssProcessor: require('cssnano'),
-      cssProcessorPluginOptions: {
-        preset: ['default'],
-      },
-      canPrint: true
-    }),
-
     new webpack.DefinePlugin({
-      'NODE_ENV': JSON.stringify(process.env.NODE_ENV)
+      NODE_ENV: JSON.stringify(process.env.NODE_ENV),
     }),
-    new WebpackMd5Hash()
-  ]
-}
+  ],
+};
